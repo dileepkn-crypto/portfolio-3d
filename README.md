@@ -82,4 +82,3 @@ assets/               your photo, résumé, fonts, favicon, social image
 ## Credits
 
 Three.js (MIT) · Instrument Serif, Space Grotesk, JetBrains Mono (SIL OFL 1.1, self-hosted) · everything else generated in code.
-"# portfolio-3d" 

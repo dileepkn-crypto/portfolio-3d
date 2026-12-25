@@ -34,7 +34,7 @@ export const PROFILE = {
   openTo: 'Open to Data Engineering, AI / ML and Analytics roles',
   stats: [
     { v: '6 mo', l: 'Industry internship' },
-    { v: '0', l: 'Projects in this corridor' },   // filled from PROJECTS.length below
+    { v: '0', l: 'Projects built' },   // filled from PROJECTS.length below
     { v: '2027', l: 'Graduating batch' },
   ],
   skills: [
