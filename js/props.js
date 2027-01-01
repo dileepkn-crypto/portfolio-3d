@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { U } from './shared.js';
 import { rng, clamp, lerp, smoothstep } from './util.js';
-import { makeScreen, makeLabel, makeGlow, makePlaque, makeRangoli, tex, canvas, txt, rr, FONT, mix, phishState, certState } from './art.js';
+import { makeScreen, makeLabel, makeGlow, makePlaque, makeRangoli, tex, canvas, txt, FONT, mix } from './art.js';
 
 const ADD = THREE.AdditiveBlending;
 let _glow;
@@ -490,251 +490,6 @@ function drowsy({ side, accent }) {
   };
 }
 
-// ── 6 · Fake website detection: holographic shield + live two-stage detector ─
-function fakesite({ side, accent }) {
-  const g = new THREE.Group();
-  const screen = makeScreen('phish');
-  const S = screenMesh(screen, 5.4, accent, 0.82);
-  S.position.set(-side * 0.8, 3.0, -2.8); S.rotation.y = -side * 0.26; g.add(S);
-
-  const sh = new THREE.Shape();
-  sh.moveTo(0, 1.3); sh.bezierCurveTo(0.5, 1.15, 0.9, 1.05, 1.05, 1.0); sh.lineTo(1.05, 0.15);
-  sh.bezierCurveTo(1.05, -0.55, 0.5, -1.0, 0, -1.35); sh.bezierCurveTo(-0.5, -1.0, -1.05, -0.55, -1.05, 0.15);
-  sh.lineTo(-1.05, 1.0); sh.bezierCurveTo(-0.9, 1.05, -0.5, 1.15, 0, 1.3);
-  const sgeo = new THREE.ExtrudeGeometry(sh, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 });
-  sgeo.translate(0, 0, -0.07);
-  const shMat = holoMat(accent, 0.95);
-  const shGroup = new THREE.Group(); shGroup.position.set(side * 2.2, 2.75, -1.0); shGroup.scale.setScalar(1.2); g.add(shGroup);
-  shGroup.add(new THREE.Mesh(sgeo, shMat));
-  const glyphMat = (col) => new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(2.2), transparent: true, opacity: 0, blending: ADD, depthWrite: false });
-  const tube = (pts, rad = 0.075) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, y]) => V(x, y, 0.18)), false, 'catmullrom', 0.05), 24, rad, 8);
-  const okMesh = new THREE.Mesh(tube([[-0.42, 0.0], [-0.1, -0.34], [0.46, 0.4]]), glyphMat('#52ffb8'));
-  const noMesh = new THREE.Group();
-  const noMat = glyphMat('#ff5a6e');
-  noMesh.add(new THREE.Mesh(tube([[-0.38, -0.38], [0.38, 0.38]]), noMat), new THREE.Mesh(tube([[0.38, -0.38], [-0.38, 0.38]]), noMat));
-  const glyph = new THREE.Group(); glyph.add(okMesh, noMesh); shGroup.add(glyph);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: accent, transparent: true, opacity: 0.4, blending: ADD, depthWrite: false }));
-  halo.scale.set(6, 6, 1); halo.position.z = -0.5; shGroup.add(halo);
-
-  // character n-grams orbiting the shield
-  const grams = ['sec', 'ecu', 'cur', 'ure', 're-', 'e-a', '-ac'].map((s, i) => {
-    const sp = sprite(makeLabel(s, '#d9ccff', 26, 120, 52, 'rgba(24,14,48,.8)'), 0.62, 0.27);
-    sp.userData.a = (i / 7) * Math.PI * 2; shGroup.add(sp); return sp;
-  });
-  const fr = floorRing(accent, 1.7); fr.position.set(shGroup.position.x, 0.03, shGroup.position.z); g.add(fr);
-  const lab = sprite(makeLabel('SVM → GRADIENT BOOSTING', '#d9ccff', 22, 440, 62, 'rgba(24,14,48,.82)'), 2.1, 0.3);
-  lab.position.set(-side * 0.4, 0.55, 1.2); g.add(lab);
-  const tgt = new THREE.Color(), violet = new THREE.Color(accent), red = new THREE.Color('#ff4d63'), green = new THREE.Color('#35e0a0');
-
-  return {
-    group: g, screens: [screen],
-    update(t) {
-      const st = phishState(t);
-      tgt.copy(violet);
-      if (st.verdict) tgt.copy(st.bad ? red : green);
-      shMat.uniforms.uColor.value.lerp(tgt, 0.12); halo.material.color.lerp(tgt, 0.12);
-      okMesh.material.opacity = st.verdict && !st.bad ? 0.95 : 0; noMesh.children.forEach((m) => { m.material.opacity = st.verdict && st.bad ? 0.95 : 0; });
-      shGroup.rotation.y = -side * 0.65 + Math.sin(t * 0.5) * 0.3; shGroup.position.y = 2.75 + Math.sin(t * 0.9) * 0.07;
-      const shake = st.verdict && st.bad ? Math.sin(t * 40) * 0.03 : 0; shGroup.position.x = side * 2.2 + shake;
-      grams.forEach((s, i) => { const a = s.userData.a + t * 0.45; s.position.set(Math.cos(a) * 1.55, Math.sin(a * 1.3) * 0.7 + 0.1, Math.sin(a) * 1.55); s.material.opacity = 0.55 + 0.45 * Math.sin(a * 2); });
-    },
-  };
-}
-
-// ── 7 · CertiChain: certificate sealed by a ring of hash blocks ──────────────
-function certichain({ side, accent }) {
-  const g = new THREE.Group();
-  const screen = makeScreen('cert');
-  const cg = new THREE.Group(); cg.position.set(-side * 0.2, 3.15, -3.6); cg.rotation.y = -side * 0.24; g.add(cg);
-  cg.add(screenMesh(screen, 4.3, accent, 0.95));
-
-  // ring of linked blocks around the certificate (a tiny chain)
-  const ring = new THREE.Group(); cg.add(ring);
-  const NB = 10, RX = 3.25, RZ = 2.35, blocks = [], pts = [];
-  const edgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.52, 0.52, 0.52));
-  for (let k = 0; k < NB; k++) {
-    const a = (k / NB) * Math.PI * 2, p = V(Math.cos(a) * RX, Math.sin(a) * RZ, Math.sin(a * 3) * 0.45); pts.push(p);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(accent).multiplyScalar(0.7), transparent: true, opacity: 0.9 }));
-    m.position.copy(p); m.rotation.set(0.4, 0.5, 0);
-    m.add(new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color: new THREE.Color(accent).multiplyScalar(2.2) })));
-    ring.add(m); blocks.push(m);
-  }
-  ring.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), lineMat(accent, 0.55)));
-
-  // padlock hologram
-  const lock = new THREE.Group(); lock.position.set(side * 0.6, 1.2, 0.3); lock.scale.setScalar(0.85); g.add(lock);
-  const lMat = holoMat(accent, 0.95);
-  lock.add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.88, 0.42), lMat));
-  const sh = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.075, 10, 32, Math.PI), lMat); sh.position.y = 0.44; lock.add(sh);
-  const lh = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: accent, transparent: true, opacity: 0.35, blending: ADD, depthWrite: false })); lh.scale.set(4.4, 4.4, 1); lh.position.z = -0.4; lock.add(lh);
-  const fr = floorRing(accent, 1.3); fr.position.set(lock.position.x, 0.03, lock.position.z); g.add(fr);
-  const lab = sprite(makeLabel('SHA-256 · RSA-PSS', '#bffcec', 24, 420, 64, 'rgba(4,28,22,.84)'), 1.9, 0.29);
-  lab.position.set(lock.position.x, 0.45, lock.position.z + 0.9); g.add(lab);
-  const tgt = new THREE.Color(), teal = new THREE.Color(accent), red = new THREE.Color('#ff4d63');
-
-  return {
-    group: g, screens: [screen],
-    update(t, dt) {
-      const st = certState(t);
-      ring.rotation.z += dt * 0.22;
-      blocks.forEach((b, k) => {
-        const wave = Math.max(0, Math.sin(t * 2.2 - k * 0.7)), bad = st.tamper && st.verdict && k === 4;
-        const c = bad ? red : teal; b.material.color.copy(c).multiplyScalar(0.45 + wave * 1.1);
-        b.rotation.x += dt * 0.5 * (bad ? 3 : 0);
-      });
-      tgt.copy(st.tamper && st.verdict ? red : teal); lMat.uniforms.uColor.value.lerp(tgt, 0.12); lh.material.color.lerp(tgt, 0.12);
-      lock.rotation.y = Math.sin(t * 0.6) * 0.5; lock.position.y = 1.2 + Math.sin(t * 0.9) * 0.06;
-      sh.position.y = 0.44 + (st.tamper && st.verdict ? 0.2 : 0); sh.rotation.z = st.tamper && st.verdict ? 0.5 : 0;
-    },
-  };
-}
-
-// ── 8 · Academic knowledge platform (RAG): documents → vector space → cited answer ─
-function rag({ side, accent }) {
-  const g = new THREE.Group();
-  const r = rng(77);
-  // vector store: clustered embeddings
-  const cloud = new THREE.Group(); cloud.position.set(side * 1.7, 4.4, -2.8); cloud.scale.setScalar(1.35); g.add(cloud);
-  const NC = 6, NP = 640, centers = [], pos = new Float32Array(NP * 3), col = new Float32Array(NP * 3), size = new Float32Array(NP), P = [];
-  for (let k = 0; k < NC; k++) { const u = r() * 2 - 1, th = r() * 6.283, s = Math.sqrt(1 - u * u); centers.push(V(s * Math.cos(th), u * 0.8, s * Math.sin(th)).multiplyScalar(1.5 + r() * 0.5)); }
-  const palette = ['#6c8cff', '#9a7bff', '#4fd2ff', '#8fb2ff', '#c4a9ff', '#59e0d0'].map((c) => new THREE.Color(c));
-  for (let i = 0; i < NP; i++) {
-    const k = i % NC, c = centers[k];
-    const p = V(c.x + (r() + r() + r() - 1.5) * 0.7, c.y + (r() + r() + r() - 1.5) * 0.7, c.z + (r() + r() + r() - 1.5) * 0.7);
-    P.push(p); pos.set([p.x, p.y, p.z], i * 3);
-    const cc = palette[k]; col.set([cc.r * 1.9, cc.g * 1.9, cc.b * 1.9], i * 3); size[i] = 0.12 + r() * 0.1;
-  }
-  const pg = new THREE.BufferGeometry();
-  pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.setAttribute('aColor', new THREE.BufferAttribute(col, 3)); pg.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
-  cloud.add(new THREE.Points(pg, pointsMat()));
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ map: glowTex(), color: accent, transparent: true, opacity: 0.14, blending: ADD, depthWrite: false })); halo.position.z = -1.5; cloud.add(halo);
-
-  // query + top-K hits
-  const K = 7;
-  const qG = new THREE.BufferGeometry(); qG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)); qG.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array([2.2, 2.2, 2.4]), 3)); qG.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array([0.5]), 1));
-  const qPts = new THREE.Points(qG, pointsMat()); cloud.add(qPts);
-  const hG = new THREE.BufferGeometry(); hG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(K * 3), 3));
-  hG.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(K * 3).fill(0).map((_, i) => [2.4, 1.9, 0.9][i % 3]), 3)); hG.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(K).fill(0.34), 1));
-  cloud.add(new THREE.Points(hG, pointsMat()));
-  const lG = new THREE.BufferGeometry(); lG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(K * 6), 3));
-  const lines = new THREE.LineSegments(lG, lineMat('#ffe2a0', 0.8)); cloud.add(lines);
-  const qPos = V(0, 0, 0), qTo = V(0, 0, 0); let lastCycle = -1;
-  const retarget = (cyc) => {
-    const c = centers[(cyc * 5 + 2) % NC]; qTo.set(c.x + 0.2, c.y + 0.1, c.z + 0.2);
-    const idx = P.map((p, i) => [p.distanceToSquared(qTo), i]).sort((a, b) => a[0] - b[0]).slice(0, K);
-    idx.forEach(([, i], j) => hG.attributes.position.setXYZ(j, P[i].x, P[i].y, P[i].z));
-    hG.attributes.position.needsUpdate = true;
-  };
-
-  // document stack (ingestion)
-  const kinds = [['PDF', '#ff8a7a'], ['DOCX', '#7ab0ff'], ['TXT', '#cfd8ff'], ['PDF', '#ff8a7a']];
-  const docs = kinds.map(([k, colr], i) => {
-    const [C, c] = canvas(256, 340);
-    rr(c, 4, 4, 248, 332, 14); c.fillStyle = '#10163a'; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(140,165,255,.7)'; c.stroke();
-    c.fillStyle = colr; rr(c, 20, 20, 74, 32, 8); c.fill(); txt(c, k, 57, 37, { size: 17, weight: 700, font: FONT.mono, color: '#0a1030', align: 'center', base: 'middle' });
-    const rd = rng(20 + i); for (let L = 0; L < 11; L++) { c.fillStyle = 'rgba(190,205,255,.5)'; c.fillRect(24, 82 + L * 22, 150 + rd() * 80, 6); }
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.4), new THREE.MeshBasicMaterial({ map: tex(C), transparent: true, opacity: 0.96, side: THREE.DoubleSide }));
-    m.position.set(-side * 2.1 + i * side * 0.22, 1.5 + i * 0.5, -1.0 - i * 0.28); m.rotation.y = side * 0.45; m.userData.b = m.position.y; g.add(m); return m;
-  });
-  // embeddings flowing from the documents into the cloud
-  const NF = 36, fpos = new Float32Array(NF * 3), fcol = new Float32Array(NF * 3), fsz = new Float32Array(NF).fill(0.1);
-  for (let i = 0; i < NF; i++) fcol.set([0.9, 1.1, 2.2], i * 3);
-  const fG = new THREE.BufferGeometry(); fG.setAttribute('position', new THREE.BufferAttribute(fpos, 3)); fG.setAttribute('aColor', new THREE.BufferAttribute(fcol, 3)); fG.setAttribute('aSize', new THREE.BufferAttribute(fsz, 1));
-  const flow = new THREE.Points(fG, pointsMat()); flow.frustumCulled = false; g.add(flow);
-  const from = V(-side * 1.7, 2.6, -1.6), to = cloud.position.clone();
-  const curve = new THREE.QuadraticBezierCurve3(from, V((from.x + to.x) / 2, 5.2, -2.8), to);
-
-  // answer card
-  const screen = makeScreen('rag');
-  const S = screenMesh(screen, 2.7, accent, 0.9); S.position.set(side * 0.55, 1.75, -1.2); S.rotation.y = -side * 0.3; g.add(S);
-  const fr = floorRing(accent, 2.1); fr.position.set(side * 0.7, 0.03, -2.4); g.add(fr);
-  const lab = sprite(makeLabel('TOP-K → RERANK → CITED ANSWER', '#cfd9ff', 22, 520, 62, 'rgba(8,12,40,.84)'), 2.4, 0.29); lab.position.set(side * 0.45, 0.5, 0.5); g.add(lab);
-
-  return {
-    group: g, screens: [screen],
-    update(t, dt) {
-      cloud.rotation.y += dt * 0.1;
-      const cyc = Math.floor(t / 5.5), ph = (t % 5.5) / 5.5;
-      if (cyc !== lastCycle) { lastCycle = cyc; retarget(cyc); }
-      qPos.lerp(qTo, 0.08);
-      qG.attributes.position.setXYZ(0, qPos.x, qPos.y, qPos.z); qG.attributes.position.needsUpdate = true;
-      const hp = hG.attributes.position;
-      for (let j = 0; j < K; j++) lG.attributes.position.setXYZ(j * 2, qPos.x, qPos.y, qPos.z), lG.attributes.position.setXYZ(j * 2 + 1, hp.getX(j), hp.getY(j), hp.getZ(j));
-      lG.attributes.position.needsUpdate = true; lines.material.opacity = 0.25 + 0.6 * Math.sin(ph * Math.PI);
-      docs.forEach((d, i) => { d.position.y = d.userData.b + Math.sin(t * 0.8 + i * 1.2) * 0.07; });
-      for (let i = 0; i < NF; i++) { const u = (t * 0.22 + i / NF) % 1, p = curve.getPoint(u); fpos.set([p.x, p.y + Math.sin(i * 3 + t * 2) * 0.05, p.z], i * 3); }
-      fG.attributes.position.needsUpdate = true;
-    },
-  };
-}
-
-// ── 9 · AgriMart: market stall + live storefront ─────────────────────────────
-function agrimart({ side, accent }) {
-  const g = new THREE.Group();
-  const screen = makeScreen('mart');
-  const S = screenMesh(screen, 3.9, accent, 0.85);
-  S.position.set(-side * 2.1, 2.9, -2.6); S.rotation.y = -side * 0.3; g.add(S);
-
-  const st = new THREE.Group(); st.position.set(side * 1.2, 0, -3.9); g.add(st);
-  const wood = new THREE.MeshStandardMaterial({ color: 0x3b2410, roughness: 0.75, metalness: 0.1, emissive: new THREE.Color('#150a03'), emissiveIntensity: 1 });
-  const counter = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.95, 1.3), wood); counter.position.y = 0.475; st.add(counter);
-  const top = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.08, 1.4), new THREE.MeshStandardMaterial({ color: 0xc8993f, metalness: 0.9, roughness: 0.35, emissive: new THREE.Color('#3a2406'), emissiveIntensity: 0.6 })); top.position.y = 0.97; st.add(top);
-  [[-1.55, -0.6], [1.55, -0.6], [-1.55, 0.6], [1.55, 0.6]].forEach(([x, z]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.5, 10), wood); p.position.set(x, 1.75, z); st.add(p); });
-  // striped awning
-  const [AC, ac] = canvas(512, 128);
-  for (let k = 0; k < 10; k++) { ac.fillStyle = k % 2 ? '#a9bb7a' : '#4f7a0e'; ac.fillRect(k * 51.2, 0, 52, 128); }
-  const aw = new THREE.PlaneGeometry(3.7, 1.7, 24, 1);
-  const ap = aw.attributes.position; for (let i = 0; i < ap.count; i++) ap.setZ(i, -Math.pow(ap.getX(i) / 1.85, 2) * 0.12 + ap.getY(i) * 0.0);
-  const awnTex = tex(AC);
-  const awning = new THREE.Mesh(aw, new THREE.MeshStandardMaterial({ map: awnTex, side: THREE.DoubleSide, roughness: 0.8, emissive: 0xffffff, emissiveMap: awnTex, emissiveIntensity: 0.05 }));
-  awning.position.set(0, 3.55, 0); awning.rotation.x = -0.42; st.add(awning);
-  const sign = sprite(makeLabel('AGRIMART', '#e8ffb0', 34, 380, 80, 'rgba(18,28,6,.9)'), 1.9, 0.4); sign.position.set(0, 2.85, 0.95); st.add(sign);
-  // produce in crates
-  const crateGeo = new THREE.BoxGeometry(0.95, 0.3, 0.8);
-  const crateMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.8 });
-  const fruit = new THREE.InstancedMesh(new THREE.SphereGeometry(0.115, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, emissive: new THREE.Color('#150a02'), emissiveIntensity: 1 }), 66);
-  const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), rf = rng(13);
-  const cols = ['#e5483a', '#ff9a2e', '#7ed957'].map((c) => new THREE.Color(c));
-  let n = 0;
-  [-1.0, 0, 1.0].forEach((x, ci) => {
-    const crate = new THREE.Mesh(crateGeo, crateMat); crate.position.set(x, 1.16, 0); st.add(crate);
-    for (let i = 0; i < 22; i++) {
-      mm.compose(V(x + (rf() - 0.5) * 0.78, 1.38 + rf() * 0.1, (rf() - 0.5) * 0.62), q, sc); fruit.setMatrixAt(n, mm);
-      fruit.setColorAt(n, cols[ci].clone().multiplyScalar(0.8 + rf() * 0.5)); n++;
-    }
-  });
-  st.add(fruit);
-  const lamps = [-1.4, 1.4].map((x) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: '#ffd27a', transparent: true, opacity: 0.7, blending: ADD, depthWrite: false })); s.scale.set(1.7, 1.7, 1); s.position.set(x, 2.6, 0.7); st.add(s); return s; });
-
-  // floating cart hologram (wireframe) above the stall
-  const cart = new THREE.Group(); cart.position.set(side * 1.2, 5.0, -3.9); g.add(cart);
-  const cm = lineMat(accent, 0.95);
-  const seg = (pts) => cart.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(([x, y, z = 0]) => V(x, y, z))), cm));
-  seg([[-0.9, 0.5], [0.9, 0.5], [0.7, -0.3], [-0.7, -0.3], [-0.9, 0.5]]);
-  [-0.45, -0.15, 0.15, 0.45].forEach((x) => seg([[x, 0.5], [x * 0.8, -0.3]])); seg([[-0.85, 0.1], [0.85, 0.1]]);
-  seg([[-0.9, 0.5], [-1.15, 0.95], [-1.5, 0.95]]);
-  [-0.45, 0.45].forEach((x) => { const pts = []; for (let i = 0; i <= 24; i++) { const a = (i / 24) * 6.283; pts.push([x + Math.cos(a) * 0.13, -0.55 + Math.sin(a) * 0.13]); } seg(pts); });
-  const chalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: accent, transparent: true, opacity: 0.3, blending: ADD, depthWrite: false })); chalo.scale.set(4.6, 4.6, 1); cart.add(chalo);
-  // produce tumbling into the cart
-  const drop = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), 5);
-  cols.concat(cols).slice(0, 5).forEach((c, i) => drop.setColorAt(i, c.clone().multiplyScalar(1.6)));
-  g.add(drop);
-  const fr = floorRing(accent, 2.6); fr.position.set(side * 1.2, 0.03, -3.9); g.add(fr);
-
-  return {
-    group: g, screens: [screen],
-    update(t) {
-      cart.rotation.y = Math.sin(t * 0.5) * 0.7; cart.position.y = 5.0 + Math.sin(t * 0.9) * 0.1;
-      lamps.forEach((s, i) => { s.material.opacity = 0.55 + 0.2 * Math.sin(t * 3 + i * 2); });
-      for (let i = 0; i < 5; i++) {
-        const u = ((t * 0.28 + i / 5) % 1), x0 = (i - 2) * 0.5 + side * 1.2, y = lerp(1.6, 5.0, u) + Math.sin(u * Math.PI) * 0.7;
-        mm.compose(V(lerp(x0, side * 1.2, u * u), y, -3.9), q, sc.set(1 - u * 0.5, 1 - u * 0.5, 1 - u * 0.5)); drop.setMatrixAt(i, mm);
-      }
-      drop.instanceMatrix.needsUpdate = true;
-    },
-  };
-}
-
 // ── 6 · Credentials: vault wheel + floating certificate plaques ──────────────
 function plaques({ side, accent, creds }) {
   const g = new THREE.Group();
@@ -753,12 +508,11 @@ function plaques({ side, accent, creds }) {
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(11, 11), new THREE.MeshBasicMaterial({ map: glowTex(), color: '#c8903a', transparent: true, opacity: 0.18, blending: ADD, depthWrite: false }));
   halo.position.z = -0.4; wheel.add(halo);
 
-  // seven plaques in three loose tiers (reading order = certificate order); extra certificates reuse the last slot offset
-  const slots = [[-2.3, 3.35, -1.0], [-0.2, 3.45, -1.4], [1.8, 3.3, -1.0], [-1.7, 4.8, -1.9], [0.95, 4.85, -2.3], [-1.1, 1.95, 0.2], [1.0, 2.05, 0.0]];
+  const slots = [[-2.2, 3.9, -1.2], [0.2, 4.2, -2.0], [2.5, 3.8, -1.0], [-1.0, 2.0, 0.2], [1.5, 2.1, 0.0]];
   const items = creds.map((c, i) => {
     const grp = new THREE.Group();
-    const [x, y, z] = slots[i] || [((i % 4) - 1.5) * 2.2, 2.0 + (i % 3) * 1.4, -1.0];
-    grp.position.set(x * side, y, z); grp.userData.base = y; grp.scale.setScalar(0.82);
+    const [x, y, z] = slots[i];
+    grp.position.set(x * side, y, z); grp.userData.base = y;
     const frame = new THREE.Mesh(new THREE.BoxGeometry(2.36, 1.66, 0.07), new THREE.MeshStandardMaterial({ color: 0xc8993f, metalness: 1, roughness: 0.28, emissive: new THREE.Color('#4a3008'), emissiveIntensity: 0.25 }));
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 1.54), new THREE.MeshBasicMaterial({ map: makePlaque(c.title, c.issuer, '#e9bd6b', i + 1) }));
     plate.position.z = 0.04;
@@ -843,4 +597,93 @@ function portrait({ side, accent, photo }) {
   };
 }
 
-export const FACTORIES = { neural, triton, adventureworks, rail, waste, drowsy, fakesite, certichain, rag, agrimart, plaques, portrait };
+// ── stations carried over from the live portfolio: same models, rebuilt for the corridor ─────
+const solid = (color, metalness = 0.15, roughness = 0.65, glow = 0.2) =>
+  new THREE.MeshStandardMaterial({ color, metalness, roughness, emissive: new THREE.Color(color).multiplyScalar(glow) });
+const neon = (color, k = 2) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
+function put(parent, geo, mat, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(geo, typeof mat === 'number' ? solid(mat) : mat); m.position.set(x, y, z); parent.add(m); return m;
+}
+const cube = (g, w, h, d, m, x, y, z) => put(g, new THREE.BoxGeometry(w, h, d), m, x, y, z);
+const rod = (g, a, b, h, m, x, y, z, n = 20) => put(g, new THREE.CylinderGeometry(a, b, h, n), m, x, y, z);
+const hoop = (g, r, th, m, x, y, z) => put(g, new THREE.TorusGeometry(r, th, 10, 40), m, x, y, z);
+const orb = (g, r, m, x, y, z) => put(g, new THREE.SphereGeometry(r, 20, 14), m, x, y, z);
+
+/** flat card with centred lines of text: [text, colour, px] */
+function board(parent, w, h, x, y, z, bg, lines) {
+  const [C, c] = canvas(512, Math.round((512 * h) / w));
+  c.fillStyle = bg; c.fillRect(0, 0, C.width, C.height);
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  lines.forEach(([s, col, px], i) => { c.fillStyle = col; c.font = `700 ${px}px ${FONT.sans}`; c.fillText(s, 256, (C.height * (i + 1)) / (lines.length + 1), 480); });
+  return put(parent, new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex(C), color: 0xbdbdbd }), x, y, z);
+}
+
+/** octagonal platform + yellow station sign, as on the live site; returns the group to build on */
+function station(side, accent, name, signSide = 1) {
+  const root = new THREE.Group();
+  const g = new THREE.Group(); g.scale.setScalar(0.66); g.rotation.y = -side * 0.34; g.position.x = side * 0.25; root.add(g);
+  rod(g, 4.3, 4.6, 0.36, solid(0x8a6f52, 0.1, 0.8, 0.08), 0, 0.18, 0, 8);
+  board(g, 3.6, 0.94, signSide * 1.5, 0.92, 4.25, '#f5c518', [[name, '#141414', 58]]);
+  root.add(floorRing(accent, 3.2, 0.05));
+  return { root, g };
+}
+
+function rag({ side, accent }) {
+  const { root, g } = station(side, accent, 'Knowledge RAG', -side);
+  const cols = [0xc9452f, 0x1f8f86, 0xf2b134, 0x8a4fa8, 0x2d6fc4];
+  for (let r = 0; r < 3; r++) {
+    cube(g, 5, 0.12, 1, 0x7a4a20, -1, 0.7 + r * 1.2, -2);
+    for (let k = 0; k < 8; k++) { const h = 0.75 + ((k + r) % 3) * 0.15; cube(g, 0.45, h, 0.7, cols[(k + r) % 5], -2.8 + k * 0.6, 0.76 + r * 1.2 + h / 2, -2); }
+  }
+  for (let k = 0; k < 3; k++) rod(g, 0.9, 0.9, 0.5, 0x2d6fc4, 2.7, 0.66 + k * 0.7, 0.4);
+  hoop(g, 0.95, 0.05, neon(0x4ef0d8), 2.7, 2.55, 0.4).rotation.x = Math.PI / 2;
+  const pages = [0, 1, 2, 3, 4].map(() => cube(g, 0.7, 0.9, 0.05, solid(0xd8d2c4, 0, 0.85, 0.1), 0, 0, 0));
+  board(g, 3.6, 2, 0.4, 5.1, -1.2, '#fdf6e3', [['Grounded answer', '#3a2a12', 44], ['with citations', '#6b4a16', 36], ['[1]  [2]  [3]', '#167a4a', 46]]);
+  return { group: root, update(t) {
+    pages.forEach((p, k) => { const u = (t * 0.22 + k / 5) % 1; p.position.set(-1 + u * 3.7, 2.4 + Math.sin(u * 3.14) * 1.4, -1.2 + u * 1.6); p.rotation.y = u * 3; p.scale.setScalar(1 - u * 0.6); });
+  } };
+}
+
+function fakesite({ side, accent }) {
+  const { root, g } = station(side, accent, 'Fake Sites', -side);
+  cube(g, 5.6, 3.7, 0.35, solid(0x1c1c24, 0.5, 0.4), 0, 3.4, -0.6);
+  rod(g, 0.25, 0.25, 1.2, 0x8b8590, 0, 1.1, -0.6); cube(g, 2.6, 0.2, 1.4, 0x8b8590, 0, 0.46, -0.6);
+  board(g, 5.2, 3.3, 0, 3.4, -0.41, '#fff4f2', [['http://secure-bank-login.example', '#333333', 27], ['⚠ Phishing detected', '#c4261d', 46], ['Example screen', '#666666', 23]]);
+  const shield = new THREE.Group(); shield.position.set(side * 2.6, 1.6, 2); g.add(shield);
+  rod(shield, 0.85, 0.85, 0.3, solid(0x1f8f86, 0.4, 0.4, 0.45), 0, 0, 0, 6).rotation.x = Math.PI / 2;
+  const steel = solid(0xb8bcc4, 0.9, 0.3, 0.3);
+  const hook = put(g, new THREE.TorusGeometry(0.55, 0.09, 8, 30, 4.2), steel, -2.9, 4, 0.6); hook.rotation.z = 2.8;
+  const line = cube(g, 0.05, 2.4, 0.05, steel, -3.4, 5.4, 0.6);
+  return { group: root, update(t) {
+    shield.rotation.y = Math.sin(t) * 0.7;
+    const d = Math.sin(t * 1.4) * 0.25; hook.position.y = 4 + d; line.position.y = 5.35 + d;
+  } };
+}
+
+function certichain({ side, accent }) {
+  const { root, g } = station(side, accent, 'CertiChain', -side);
+  const gold = solid(0xd9a441, 0.8, 0.3, 0.3);
+  for (let k = 0; k < 8; k++) hoop(g, 0.5, 0.14, gold, -3 + k * 0.82, 1.0, 2.2).rotation.x = k % 2 ? Math.PI / 2 : 0;
+  const cert = new THREE.Group(); cert.position.set(0, 3.6, -0.6); g.add(cert);
+  cube(cert, 5.4, 3.6, 0.2, 0x7a4a20, 0, 0, 0);
+  board(cert, 5, 3.2, 0, 0, 0.12, '#fdf6e3', [['Certificate', '#3a2a12', 58], ['SHA-256 and RSA-PSS', '#6b4a16', 32], ['✓ Signature verified', '#167a4a', 36]]);
+  rod(cert, 0.42, 0.42, 0.15, solid(0xc23b2a, 0.2, 0.5, 0.4), 1.95, -1.15, 0.22).rotation.x = Math.PI / 2;
+  return { group: root, update(t) { cert.position.y = 3.6 + Math.sin(t) * 0.2; } };
+}
+
+function agrimart({ side, accent }) {
+  const { root, g } = station(side, accent, 'AgriMart', -side);
+  for (const x of [-3, 3]) for (const z of [-2, 1]) rod(g, 0.1, 0.1, 3.6, 0x7a4a20, x, 2.1, z, 8);
+  for (let k = 0; k < 8; k++) cube(g, 0.78, 0.12, 3.6, k % 2 ? solid(0x9c9a8e, 0.05, 0.8, 0.06) : solid(0x2f9e5b, 0.1, 0.7, 0.12), -2.73 + k * 0.78, 3.95, -0.5).rotation.x = 0.18;
+  cube(g, 6.4, 0.9, 1.4, 0x7a4a20, 0, 0.8, -1.4);
+  const fruit = [0xc9452f, 0xe8763a, 0x4a9e3f, 0xf2b134];
+  for (let k = 0; k < 14; k++) orb(g, 0.26, fruit[k % 4], -2.6 + (k % 7) * 0.85, 1.45 + (k > 6 ? 0.3 : 0), -1.4 + (k > 6 ? 0.2 : -0.2));
+  board(g, 3.2, 0.8, 0, 3.4, 1.4, '#2f9e5b', [['AgriMart', '#ffffff', 62]]);
+  const cart = new THREE.Group(); cart.position.set(0, 0.1, 2.6); g.add(cart);
+  const metal = solid(0xc9c4bd, 0.8, 0.35, 0.2);
+  cube(cart, 1.6, 0.7, 1, metal, 0, 1.1, 0); cube(cart, 0.1, 0.8, 1, metal, -0.85, 1.5, 0);
+  for (const x of [-0.6, 0.6]) rod(cart, 0.22, 0.22, 0.12, 0x2a2630, x, 0.5, 0.55).rotation.x = Math.PI / 2;
+  return { group: root, update(t) { cart.position.x = Math.sin(t * 0.8) * 1.2; } };
+}
+
+export const FACTORIES = { neural, triton, adventureworks, rail, waste, drowsy, plaques, portrait, rag, fakesite, certichain, agrimart };

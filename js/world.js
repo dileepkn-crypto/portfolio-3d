@@ -7,13 +7,14 @@ import { rng, clamp, lerp, smoothstep } from './util.js';
 import { U } from './shared.js';
 import * as Art from './art.js';
 import { FACTORIES, pointsMat } from './props.js';
+import { buildRover } from './rover.js';
 import { PROFILE, CREDENTIALS } from './content.js';
 
 const ADD = THREE.AdditiveBlending;
 const LEN_Z0 = HALF;
 
 export function buildWorld(renderer, stops, { reflector = true } = {}) {
-  const LENGTH = STEP * stops.length;        // total corridor length: one chamber per stop
+  const LENGTH = STEP * stops.length;       // one chamber per stop
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x070402);
   scene.fog = new THREE.FogExp2(0x0a0503, 0.019);
@@ -127,7 +128,7 @@ export function buildWorld(renderer, stops, { reflector = true } = {}) {
     const spill = new THREE.Mesh(new THREE.PlaneGeometry(DW * 1.2, 7), new THREE.MeshBasicMaterial({ map: glowTex, color: accent, transparent: true, opacity: 0, blending: ADD, depthWrite: false }));
     spill.rotation.x = -Math.PI / 2; spill.position.set(0, 0.03, -3.4); g.add(spill);
 
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.99), new THREE.MeshBasicMaterial({ map: Art.makeSign(`DOOR ${String(j).padStart(2, '0')}`, stop.door || '', accent), transparent: true }));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.99), new THREE.MeshBasicMaterial({ map: Art.makeSign(`DOOR 0${j}`, stop.door || '', accent), transparent: true }));
     sign.position.set(0, DH + (H - DH) / 2 - 0.05, D / 2 + 0.03); g.add(sign);
 
     scene.add(g);
@@ -197,7 +198,7 @@ export function buildWorld(renderer, stops, { reflector = true } = {}) {
   });
 
   // floating dust ------------------------------------------------------
-  const DN = 165 * stops.length, dpos = new Float32Array(DN * 3), dcol = new Float32Array(DN * 3), dsz = new Float32Array(DN), dvel = new Float32Array(DN);
+  const DN = 160 * stops.length, dpos = new Float32Array(DN * 3), dcol = new Float32Array(DN * 3), dsz = new Float32Array(DN), dvel = new Float32Array(DN);
   for (let i = 0; i < DN; i++) {
     dpos.set([(rr() - 0.5) * (W - 1), rr() * H, frontZ - rr() * LENGTH], i * 3);
     const c = new THREE.Color('#ffc27a').multiplyScalar(0.6 + rr() * 0.8);
@@ -209,7 +210,10 @@ export function buildWorld(renderer, stops, { reflector = true } = {}) {
   dg.setAttribute('aSize', new THREE.BufferAttribute(dsz, 1));
   const dust = new THREE.Points(dg, pointsMat()); dust.frustumCulled = false; scene.add(dust);
 
+  const rover = buildRover(scene, stops.length);
+
   return {
+    rover,
     scene, chambers, doors, pool, camLight, hemi, mirror, floorBase,
     setReflector(on) { mirror.visible = on; },
     resizeMirror(w, h) { mirror.getRenderTarget().setSize(Math.min(1024, w), Math.min(1024, h)); },

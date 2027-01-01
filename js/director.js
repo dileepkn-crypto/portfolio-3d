@@ -103,7 +103,7 @@ export class Director {
       const d = s.d, sg = d.j - 1;
       const gj = us <= sg ? 0 : us >= sg + 1 ? 1 : smootherstep(0.16, 0.84, us - sg);
       const cx = this.crossing(sg);
-      d.target = smoothstep(cx - 0.42, cx - 0.1, gj);
+      d.target = smoothstep(cx - 0.5, cx - 0.22, gj);   // early enough for the rover
       d.vel += (d.target - d.open) * 62 * dt;
       d.vel *= Math.exp(-8.5 * dt);
       d.open = clamp(d.open + d.vel * dt, 0, 1.04);
@@ -135,5 +135,7 @@ export class Director {
       }
     });
     world.update(t, dt, camera.position);
+    camera.updateMatrixWorld();
+    world.rover.update(dt, t, camera, us);
   }
 }

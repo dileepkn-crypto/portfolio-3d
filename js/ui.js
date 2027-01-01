@@ -48,7 +48,7 @@ export class UI {
     const n = this.stops.length;
     this.stops.forEach((s, i) => {
       const p = this.panelShell(s, i);
-      const next = i < n - 1 ? this.jump(i + 1, i === 0 ? 'Enter the first door  ↓' : 'Next door  ↓', 'btn ghost next') : null;
+      const next = i < n - 1 ? this.jump(i + 1, `Next stop: ${this.stops[i + 1].nav}  ↓`, 'btn ghost next') : null;
       if (s.type === 'prologue') this.fillPrologue(p, s, next);
       else if (s.type === 'project') this.fillProject(p, s, i, next);
       else if (s.type === 'credentials') this.fillCreds(p, s, i, next);
@@ -63,6 +63,16 @@ export class UI {
       b.style.setProperty('--accent', s.accent);
       nav.append(b); this.dots.push(b);
     });
+
+    // station bar (phones), like the live portfolio's top tabs
+    const bar = $('#stations');
+    this.tabs = this.stops.map((s, i) => {
+      const b = el('button', { class: 'stn', type: 'button', text: s.nav, onclick: () => this.onJump(i) });
+      b.style.setProperty('--accent', s.accent);
+      bar.append(b);
+      return b;
+    });
+    this.shownTab = -1;
   }
 
   fillPrologue(p, s, next) {
@@ -81,17 +91,18 @@ export class UI {
   }
 
   fillProject(p, s, i, next) {
-    p.append(
+    const parts = [
       el('div', { class: 'kicker', text: `Door ${pad(i)} · ${s.kicker}` }),
       el('h2', { class: 'title', text: s.title }),
       el('p', { class: 'sub', text: s.subtitle }),
-      ...(s.role ? [el('p', { class: 'meta', text: s.role })] : []),
+      s.role ? el('p', { class: 'meta', text: s.role }) : null,
       el('ul', { class: 'points' }, s.points.map((t) => el('li', { text: t }))),
       this.chips(s.chips),
       el('div', { class: 'cta' },
         ...(s.links || []).map((l) => el('a', { class: 'btn solid', href: l.href, ...ext, text: `${l.label}  ↗` })),
         next),
-    );
+    ];
+    p.append(...parts.filter(Boolean));
   }
 
   fillCreds(p, s, i, next) {
@@ -141,6 +152,13 @@ export class UI {
       p.classList.toggle('show', v > 0.01);
     });
     this.dots.forEach((d, i) => d.classList.toggle('cur', i === active));
+    const bar = $('#stations');
+    if (active !== this.shownTab && bar.clientWidth) {
+      this.shownTab = active;
+      this.tabs.forEach((b, i) => b.setAttribute('aria-current', i === active));
+      const b = this.tabs[active];
+      bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+    }
     $('#hint').classList.toggle('gone', us > 0.25);
     $('#counter').textContent = `${pad(active)} / ${pad(n - 1)}`;
   }
