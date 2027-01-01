@@ -65,33 +65,9 @@ function toggleClassic() {
   state.classic = !state.classic;
   document.body.classList.toggle('classic', state.classic);
   $('#btn-classic').textContent = state.classic ? 'Cinematic view' : 'Classic view';
-  stopTour();
   if (state.classic) { document.body.classList.remove('locked'); scrollTo(0, 0); }
   else { sizeScroll(); scrollTo(0, 0); if (director) { director.u = director.us = 0; } }
 }
-
-// ── project tour: the rover moves to the next stop every few seconds ─────────
-let tourTimer = 0;
-function stopTour() {
-  clearInterval(tourTimer); tourTimer = 0;
-  const b = $('#btn-tour'); b.textContent = 'Start tour'; b.setAttribute('aria-pressed', 'false');
-}
-function toggleTour() {
-  if (tourTimer) return stopTour();
-  const step = () => {
-    const at = Math.round(scrollY / seg());
-    const next = at >= N - 1 ? 0 : at + 1;
-    jumpTo(next);
-    if (next === N - 1) stopTour();
-  };
-  tourTimer = setInterval(step, 6000);
-  const b = $('#btn-tour'); b.textContent = 'Stop tour'; b.setAttribute('aria-pressed', 'true');
-  step();
-}
-$('#btn-tour').addEventListener('click', toggleTour);
-['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((type) => addEventListener(type, (e) => {
-  if (tourTimer && !e.target.closest?.('#btn-tour')) stopTour();
-}, { passive: true }));
 
 // ── renderer + post ──────────────────────────────────────────────────────────
 function makeRenderer() {
@@ -122,11 +98,9 @@ function resize(force = false) {
   composer.setPixelRatio(pr); composer.setSize(w, h);
   bloom.resolution.set(w / 2, h / 2);
   camera.aspect = a;
-  // portrait: lift the picture so the rover stays visible above the bottom sheet
-  if (a < 1) camera.setViewOffset(w, h, 0, h * 0.23, w, h); else camera.clearViewOffset();
+  if (a < 1) camera.setViewOffset(w, h, 0, h * 0.17, w, h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
   director?.setAspect(a);
-  world?.rover.layout(w, h);
   U.scale.value = (h * pr) / 2;
   world?.resizeMirror(Math.round(w * pr * 0.5), Math.round(h * pr * 0.5));
   sizeScroll();
@@ -210,7 +184,6 @@ function startClassic() {
   state.classic = true;
   document.body.classList.add('classic');
   $('#btn-classic').style.display = 'none';
-  $('#btn-tour').style.display = 'none';
   ui.setLoad(1, 'Ready');
   ui.loaderReady({ webgl: false });
   const go = () => { ui.hideLoader(); document.body.classList.remove('locked'); };

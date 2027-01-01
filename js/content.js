@@ -3,7 +3,7 @@
 //  rebuilds itself from this file. Re-order the PROJECTS array to re-order doors.
 //
 //  Each project has a `scene` key that picks its 3D hero object:
-//    triton | rag | waste | fakesite | drowsy | adventureworks | rail | certichain | agrimart
+//    triton | adventureworks | rail | waste | drowsy | fakesite | certichain | rag | agrimart
 //
 //  OPTIONAL: drop a real screenshot at the `image` path (e.g. a Power BI export)
 //  and it replaces the generated dashboard on the in-world screen automatically.
@@ -33,9 +33,9 @@ export const PROFILE = {
   ],
   openTo: 'Open to Data Engineering, AI / ML and Analytics roles',
   stats: [
-    { v: '6 mo', l: 'Industry internship' },
-    { v: '9', l: 'Projects in this corridor' },
-    { v: '5', l: 'Certifications' },
+    { v: '8 mo', l: 'Industry internship' },
+    { v: '0', l: 'Projects built' },   // filled from PROJECTS.length below
+    { v: '2027', l: 'Graduating batch' },
   ],
   skills: [
     'Python', 'SQL', 'C', 'Scikit-learn', 'Pandas', 'NumPy', 'OpenCV', 'Flask', 'React',
@@ -47,7 +47,6 @@ export const PROJECTS = [
   {
     id: 'triton',
     scene: 'triton',
-    nav: 'TRITON IDSS',
     accent: '#ff7a45',
     door: 'TRITON IDSS',
     kicker: 'Flagship · Industry internship',
@@ -59,100 +58,28 @@ export const PROJECTS = [
       'Shipped a full-stack tool — Flask backend and React dashboard — so maintenance teams can act on model output.',
     ],
     chips: ['Scikit-learn', 'Flask', 'React', 'Pandas', 'Feature engineering'],
-    role: 'Team lead · AI & ML Intern · Triton Valves Ltd, Mysuru · Apr–Oct 2026',
+    role: 'Team lead · AI & ML Intern · Triton Valves Ltd, Mysuru · Apr–Dec 2026',
     links: [],           // e.g. { label: 'GitHub', href: 'https://github.com/…' }
-  },
-  {
-    id: 'rag',
-    scene: 'rag',
-    nav: 'Knowledge RAG',
-    accent: '#a78bfa',
-    door: 'KNOWLEDGE RAG',
-    kicker: 'Enterprise RAG · LLM',
-    title: 'Academic Knowledge Intelligence Platform',
-    subtitle: 'Retrieval-augmented generation for academic and research documents',
-    points: [
-      'Ingestion pipeline for PDF, DOCX and TXT: text extraction, cleaning, metadata tagging and intelligent chunking.',
-      'Embeddings stored in a Chroma vector database, with structured metadata in MySQL.',
-      'Top-K search, reranking and context building, so an LLM gives grounded, citation-backed answers.',
-    ],
-    chips: ['RAG', 'Embeddings', 'Chroma', 'MySQL', 'LLM'],
-    links: [],
-  },
-  {
-    id: 'waste',
-    scene: 'waste',
-    nav: 'Smart Waste',
-    accent: '#5be584',
-    door: 'SMART WASTE PLATFORM',
-    kicker: 'Smart city · Data analysis',
-    title: 'Mysore Smart Waste Intelligence Platform',
-    subtitle: 'AI-powered smart-city monitoring system',
-    points: [
-      'AI-driven waste monitoring that applies data analysis to turn collection data into actionable insight for urban planning.',
-    ],
-    chips: ['Data analysis', 'Python', 'Smart city', 'Insights'],
-    role: 'Designed the solution',
-    links: [],
-  },
-  {
-    id: 'fakesite',
-    scene: 'fakesite',
-    nav: 'Fake Sites',
-    accent: '#ff5247',
-    door: 'FAKE SITE DETECTION',
-    kicker: 'Machine learning · Web safety',
-    title: 'Fake Website Detection',
-    subtitle: 'A two-stage machine learning app',
-    points: [
-      'A Linear SVM on TF-IDF character n-grams makes the prediction.',
-      'Gradient Boosting then handles classification.',
-      'Runs as a Streamlit app.',
-    ],
-    chips: ['Python', 'Linear SVM', 'Gradient Boosting', 'Streamlit'],
-    links: [],
-  },
-  {
-    id: 'drowsy',
-    scene: 'drowsy',
-    nav: 'Drowsiness',
-    accent: '#ff5c8a',
-    door: 'DROWSINESS DETECTION',
-    kicker: 'Computer vision · OpenCV',
-    title: 'Employee Drowsiness Detection',
-    subtitle: 'Real-time monitoring with Eye Aspect Ratio',
-    points: [
-      'Real-time drowsiness detection in OpenCV using Eye Aspect Ratio (EAR) analysis of facial landmarks.',
-      'Logs timestamped events with Excel summary reports and saved video footage for later review.',
-    ],
-    chips: ['OpenCV', 'Python', 'EAR analysis', 'Excel reporting'],
-    role: 'Computer-vision project',
-    links: [],
   },
   {
     id: 'adventureworks',
     scene: 'adventureworks',
-    nav: 'Sales BI',
     accent: '#f2c811',   // Power BI yellow
     door: 'GLOBAL SALES COMMAND CENTER',
     kicker: 'Power BI · Business intelligence',
     title: 'Global Sales Command Center',
     subtitle: 'Adventure Works · Power BI executive dashboard',
-    // ✏️  EDIT ME — written from a one-line description. Make these match your real report.
     points: [
-      'A Power BI command center that pulls Adventure Works global sales into one interactive, decision-ready view.',
-      'Drill by territory, product category and time with slicers and cross-filtering to answer “what changed, where?” in seconds.',
-      'Designed for decision-makers: KPI cards, trends and regional breakdowns instead of raw tables.',
+      'An interactive Power BI dashboard built on the AdventureWorks dataset.',
+      'Brings performance across products, regions and time into one decision-ready command center.',
     ],
-    chips: ['Power BI', 'DAX', 'Data modelling', 'Dashboard design'],
-    role: 'Designed & built end to end',
+    chips: ['Power BI', 'Data analysis'],
     image: null,   // e.g. 'assets/projects/adventureworks.jpg' — add your Power BI screenshot, then set this path
     links: [],
   },
   {
     id: 'rail',
     scene: 'rail',
-    nav: 'RailSentinel',
     accent: '#3ee0ff',
     door: 'RAILSENTINEL',
     kicker: 'IoT · Embedded · Robotics',
@@ -167,48 +94,109 @@ export const PROJECTS = [
     links: [],
   },
   {
+    id: 'waste',
+    scene: 'waste',
+    accent: '#5be584',
+    door: 'SMART WASTE PLATFORM',
+    kicker: 'Smart city · Data analysis',
+    title: 'Mysore Smart Waste Intelligence Platform',
+    subtitle: 'Swachh Mysuru · AI-powered smart-city monitoring',
+    points: [
+      'AI waste monitoring: YOLO detects waste in images and records its type, severity and confidence.',
+      'A municipality dashboard shows ward-wise records so planners can act on them.',
+    ],
+    chips: ['YOLO', 'Flask', 'SQLite', 'Smart city'],
+    links: [],
+  },
+  {
+    id: 'drowsy',
+    scene: 'drowsy',
+    accent: '#ff5c8a',
+    door: 'DROWSINESS DETECTION',
+    kicker: 'Computer vision · OpenCV',
+    title: 'Employee Drowsiness Detection',
+    subtitle: 'Real-time monitoring with Eye Aspect Ratio',
+    points: [
+      'Real-time drowsiness detection in OpenCV using Eye Aspect Ratio (EAR) analysis of facial landmarks.',
+      'Logs timestamped events with Excel summary reports and saved video footage for later review.',
+    ],
+    chips: ['OpenCV', 'Python', 'EAR analysis', 'Excel reporting'],
+    role: 'Computer-vision project',
+    links: [],
+  },
+  {
+    id: 'fakesite',
+    scene: 'fakesite',
+    accent: '#a78bfa',
+    door: 'FAKE WEBSITE DETECTION',
+    kicker: 'Machine learning · Streamlit',
+    title: 'Fake Website Detection',
+    subtitle: 'Two-stage machine-learning detector',
+    points: [
+      'A Linear SVM on TF-IDF character n-grams makes the prediction, and Gradient Boosting handles the classification.',
+      'Runs as an interactive Streamlit app.',
+    ],
+    chips: ['Python', 'Linear SVM', 'Gradient Boosting', 'TF-IDF', 'Streamlit'],
+    links: [],
+  },
+  {
     id: 'certichain',
     scene: 'certichain',
-    nav: 'CertiChain',
-    accent: '#7aa2ff',
+    accent: '#2de2b0',
     door: 'CERTICHAIN',
-    kicker: 'Security · Cryptography',
+    kicker: 'Flask · Cryptography',
     title: 'CertiChain',
-    subtitle: 'Certificate verification built with Flask',
+    subtitle: 'Certificate verification with cryptographic signatures',
     points: [
-      'SHA-256 hashing and RSA-PSS signatures check that a certificate is genuine and unaltered.',
+      'Certificate verification built with Flask.',
+      'SHA-256 hashing and RSA-PSS signatures prove a certificate is genuine and unaltered.',
     ],
     chips: ['Flask', 'SHA-256', 'RSA-PSS', 'Cryptography'],
     links: [],
   },
   {
+    id: 'rag',
+    scene: 'rag',
+    accent: '#6c8cff',
+    door: 'KNOWLEDGE INTELLIGENCE',
+    kicker: 'Enterprise RAG · LLM',
+    title: 'Academic Knowledge Intelligence Platform',
+    subtitle: 'Retrieval-augmented generation for academic and research documents',
+    points: [
+      'Ingestion pipeline for PDF, DOCX and TXT files, with embeddings stored in Chroma and metadata in MySQL.',
+      'Top-K search, reranking and context building let an LLM give citation-backed answers.',
+    ],
+    chips: ['RAG', 'Embeddings', 'Chroma', 'MySQL', 'LLM'],
+    links: [],
+  },
+  {
     id: 'agrimart',
     scene: 'agrimart',
-    nav: 'AgriMart',
-    accent: '#a6e34a',
+    accent: '#a6e22e',
     door: 'AGRIMART',
-    kicker: 'Full stack · Database',
+    kicker: 'Full-stack · PHP · MySQL',
     title: 'AgriMart',
     subtitle: 'Online agricultural marketplace',
     points: [
-      'A database-driven marketplace built on the XAMPP stack.',
-      'User login, product listing and browsing, and cart checkout.',
-      'Admin panel for sellers and orders.',
+      'A database-driven marketplace on the XAMPP stack: user login, product listing and browsing, and cart checkout.',
+      'An admin panel for managing sellers and orders.',
     ],
     chips: ['PHP', 'MySQL', 'Apache', 'XAMPP'],
     links: [],
   },
 ];
 
+PROFILE.stats[1].v = String(PROJECTS.length);
+
 export const CREDENTIALS = {
   experience: {
     role: 'AI & ML Intern',
     org: 'Triton Valves Ltd, Mysuru',
-    when: 'Apr 2026 – Oct 2026',
+    when: 'Apr 2026 – Dec 2026',
     note: 'TRITON IDSS · data cleaning, feature engineering, Scikit-learn models, Flask API, React dashboard',
   },
   education: [
-    { what: 'B.E. Computer Science (AI & ML)', where: 'Maharaja Institute of Technology Thandavapura', when: '2023 – 2027' },
+    { what: 'B.E. Computer Science (AI & ML)', where: 'Maharaja Institute of Technology Thandavapura', when: '2023 – 2027', },
     { what: 'PUC', where: 'Mandavya Excellence PU College', when: '2021 – 2023', score: '86%' },
   ],
   certs: [
@@ -217,6 +205,8 @@ export const CREDENTIALS = {
     { title: 'Artificial Intelligence Fundamentals', issuer: 'IBM' },
     { title: 'Customer Engagement', issuer: 'IBM' },
     { title: 'Entrepreneurial Thinking', issuer: 'IUCEE · Global Expert Program' },
+    { title: 'Fundamental Generative AI Concepts and Applications', issuer: 'Micro Degree' },
+    { title: 'Fundamental MLOps Concepts and Practices', issuer: 'Micro Degree' },
   ],
 };
 
@@ -227,11 +217,11 @@ export function buildStops() {
     type: 'prologue', scene: 'neural', accent: '#f4b860', nav: 'Prologue', door: null,
   });
   PROJECTS.forEach((p, i) =>
-    stops.push({ ...p, type: 'project', nav: p.nav || p.door, projectIndex: i }),
+    stops.push({ ...p, type: 'project', nav: p.door.length > 16 ? p.title.split(' ').slice(0, 2).join(' ') : p.door, projectIndex: i }),
   );
   stops.push({
     type: 'credentials', scene: 'plaques', accent: '#d9b46a', nav: 'Credentials',
-    door: 'CREDENTIALS', kicker: 'Experience · Education · Credentials', title: 'The Vault',
+    door: 'CREDENTIALS', kicker: 'Experience · Credentials', title: 'The Vault',
   });
   stops.push({
     type: 'contact', scene: 'portrait', accent: '#ffb454', nav: 'Contact',

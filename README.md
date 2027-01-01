@@ -3,12 +3,13 @@
 A scroll-driven walk through a carved-teak corridor. Every project sits behind its own door; the doors swing open as you approach and the camera glides through. Built with **Three.js** — no build step, no framework, no external services.
 
 ```
-Entrance → 01 TRITON IDSS → 02 Knowledge RAG → 03 Smart Waste → 04 Fake Website Detection
-         → 05 Drowsiness → 06 Sales Command Center → 07 RailSentinel → 08 CertiChain
-         → 09 AgriMart → 10 The Vault → 11 Contact
+Entrance → 01 TRITON IDSS → 02 Global Sales Command Center (Power BI) → 03 RailSentinel
+         → 04 Mysore Smart Waste → 05 Drowsiness Detection → 06 Fake Website Detection
+         → 07 CertiChain → 08 Academic Knowledge Intelligence (RAG) → 09 AgriMart
+         → 10 The Vault → 11 Contact
 ```
 
-An inspection rover (`js/rover.js`, from the earlier live portfolio) drives a rail line ahead of you, and **Start tour** moves to the next stop every 6 seconds. Upright phones get a bottom sheet and a station bar; laptops and sideways phones get side panels and dots.
+Theme: Mysore heritage (carved jali windows, teak, gold, rangoli) meets live-data holograms. Each room has its own accent colour — Power BI yellow for the Adventure Works command center.
 
 ## Run it locally
 
@@ -30,11 +31,12 @@ Everything lives in **`js/content.js`** — name, links, projects, bullets, cert
 | Show my real Power BI screenshot | Save it as `assets/projects/adventureworks.jpg`, then set `image: 'assets/projects/adventureworks.jpg'` on that project in `content.js` |
 | Add GitHub / live-demo buttons | Fill the `links: [{ label: 'GitHub', href: '…' }]` array on a project |
 | Re-order doors | Re-order the `PROJECTS` array |
+| Add another project | Add an object to `PROJECTS` and set `scene` to one of the existing 3D scenes (`triton`, `adventureworks`, `rail`, `waste`, `drowsy`, `fakesite`, `certichain`, `rag`, `agrimart`). Doors, corridor length and nav grow automatically |
 | Change my photo | Replace `assets/portrait.jpg` (3:4, ~900×1200) and `assets/avatar.jpg` (square, ~480px) |
 | Update résumé | Replace `assets/Dileep_KN_Resume.pdf` |
 | Remove phone number | Delete the phone `<li>` in `fillContact()` in `js/ui.js` |
 
-> ✏️ The Adventure Works text in `content.js` was written from a one-line description — check it matches what you actually built. The dashboard on the in-world screen is an illustrative mock (marked "ILLUSTRATIVE PREVIEW") until you add a real screenshot.
+> The project wording comes from your existing portfolio. The screens inside the 3D rooms (Adventure Works dashboard, fake-website checker, CertiChain certificate, RAG answer, AgriMart storefront) are illustrative mock-ups, marked "ILLUSTRATIVE PREVIEW" — add real screenshots with the `image` field if you have them.
 
 ## Deploy (pick one — it is a plain static site)
 
@@ -68,7 +70,6 @@ index.html            page shell, meta/SEO, import map
 css/style.css         theme, panels, loader, responsive + classic mode
 js/content.js         ← all your content
 js/main.js            renderer, post-processing, scroll, loop, adaptive quality
-js/rover.js           the rover and its rail line
 js/world.js           corridor, jali walls, reflective floor, doors, dust, light shafts
 js/props.js           the hero object in each room
 js/art.js             every texture, drawn procedurally on canvas
